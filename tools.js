@@ -6,7 +6,7 @@ function fileName(s){return (s||'SMART_JS').replace(/[^\p{L}\p{N}_ -]/gu,'').tri
 let lastExportUrl=null;
 function downloadBlob(blob,name,host=main){
  if(!(blob instanceof Blob)||!blob.size)throw Error('Bo‘sh fayl yaratildi.');
- if(lastExportUrl)URL.revokeObjectURL(lastExportUrl);
+ if(lastExportUrl){const oldUrl=lastExportUrl;setTimeout(()=>URL.revokeObjectURL(oldUrl),60000);}
  host.querySelectorAll('.export-result').forEach(n=>n.remove());
  let url=URL.createObjectURL(blob);lastExportUrl=url;
  let box=el('section',undefined,'panel export-result');
@@ -14,7 +14,7 @@ function downloadBlob(blob,name,host=main){
  let a=el('a','⬇ Faylni yuklab olish');a.href=url;a.download=name;a.className='export-link';box.append(a);
  if(navigator.share&&typeof File==='function'){
   let file=new File([blob],name,{type:blob.type});
-  if(!navigator.canShare||navigator.canShare({files:[file]}))box.append(btn('Ulashish / Fayllarga saqlash',async()=>{try{await navigator.share({files:[file]})}catch(e){if(e.name!=='AbortError')msg.textContent='Ulashish ishlamadi. Yuklash havolasini yoki brauzerni sinang.'}},'wide'));
+  let can=false;try{can=!navigator.canShare||navigator.canShare({files:[file]})}catch{}if(can)box.append(btn('Ulashish / Fayllarga saqlash',async()=>{try{await navigator.share({files:[file]})}catch(e){if(e.name!=='AbortError')msg.textContent='Ulashish ishlamadi. Yuklash havolasini yoki brauzerni sinang.'}},'wide'));
  }
  let msg=el('small','Telegram ichida yuklash bloklansa, tashqi Chrome yoki Safari brauzerida saytni ochib faylni qayta yarating.');box.append(msg);
  if(tg?.initData&&tg.openLink)box.append(btn('Tashqi brauzerda ochish ↗',()=>tg.openLink(location.href),'wide'));
@@ -49,7 +49,7 @@ function slidePage(){
  function invalidate(){slides=[];preview.replaceChildren();p.querySelectorAll('.export-result').forEach(n=>n.remove());status.textContent='';draft(t.value,b.value)}
  t.oninput=b.oninput=count.onchange=invalidate;
  topic.onchange=()=>{if(topic.value!==''){let x=sources[Number(topic.value)];t.value=x.title;b.value=x.body;invalidate()}};
- let generate=btn('Slaydlarni tayyorlash',()=>{try{if(!t.value.trim()||!b.value.trim())throw Error('Mavzu va matn kiriting.');slides=splitSlides(t.value.trim(),b.value,Number(count.value));p.querySelectorAll('.export-result').forEach(n=>n.remove());preview.replaceChildren();slides.forEach((s,i)=>{let box=panel(preview);box.append(el('small',(i+1)+'-slayd'));let title=field(box,'Sarlavha',el('input')),body=field(box,'Matn',el('textarea'));title.value=s.title;body.value=s.body;title.maxLength=180;body.maxLength=1200;title.oninput=()=>s.title=title.value;body.oninput=()=>s.body=body.value});preview.append(exportBtn);status.textContent=slides.length+' ta slayd tayyor. Matnni tekshiring, so‘ng PPTX yarating.'}catch(e){status.textContent=e.message}},'primary wide');
+ let generate=btn('Slaydlarni tayyorlash',()=>{try{if(!t.value.trim())throw Error('Mavzu kiriting.');let title=t.value.trim(),n=Number(count.value);if(!b.value.trim()){let hit=sources.find(x=>x.title.toLowerCase()===title.toLowerCase());if(hit)b.value=hit.body;}if(b.value.trim()&&b.value.trim().split(/\s+/).length>=n-1){slides=splitSlides(title,b.value,n)}else{let outline=['Kirish va maqsad','Asosiy tushunchalar','Misollar va amaliy qo‘llash','Tahlil','Afzallik va cheklovlar','Xulosa','Manbalar'];slides=[{title,body:'SMART AI | JS Academy'},...Array.from({length:n-1},(_,i)=>({title:outline[i%outline.length]+(i>=outline.length?' — '+(i+1):''),body:i===0&&b.value.trim()?b.value.trim():'[Ushbu bo‘lim uchun tekshirilgan ma’lumot kiriting.]'}))];}draft(title,b.value);p.querySelectorAll('.export-result').forEach(n=>n.remove());preview.replaceChildren();slides.forEach((s,i)=>{let box=panel(preview);box.append(el('small',(i+1)+'-slayd'));let title=field(box,'Sarlavha',el('input')),body=field(box,'Matn',el('textarea'));title.value=s.title;body.value=s.body;title.maxLength=180;body.maxLength=1200;title.oninput=()=>s.title=title.value;body.oninput=()=>s.body=body.value});preview.append(exportBtn);status.textContent=slides.length+' ta slayd tayyor. Qavsdagi joylar qoralama: ma’lumot bilan to‘ldiring, so‘ng PPTX yarating.'}catch(e){status.textContent=e.message}},'primary wide');
  let exportBtn=btn('PowerPoint (.pptx) yaratish',async()=>{if(!slides.length)return;exportBtn.disabled=true;status.textContent='PowerPoint yaratilmoqda…';try{let blob=await createPresentation(slides,palette.value);downloadBlob(blob,fileName(t.value)+'.pptx',p);status.textContent=slides.length+' ta slaydli PPTX fayl tayyor.';status.scrollIntoView({block:'nearest'})}catch(e){status.textContent='PPTX xatosi: '+e.message}finally{exportBtn.disabled=false}},'primary wide');
  p.append(generate,status,preview);
 }
